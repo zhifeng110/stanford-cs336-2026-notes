@@ -1,5 +1,7 @@
 # Stanford CS336 · 从零开始训练语言模型
 
+**[进入学习首页 →](https://zhifeng110.github.io/)**　·　[选读第 1 讲](https://zhifeng110.github.io/#/cs336/01)　·　[PyTorch 双语阅读](https://zhifeng110.github.io/#/cs336/02/1)　·　[首页仓库](https://github.com/zhifeng110/zhifeng110.github.io)
+
 2026 春季个人学习笔记　｜　[官方课表](https://cs336.stanford.edu/) · [官方视频列表](https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · [课程代码](https://github.com/stanford-cs336/lectures)
 
 **本次学习**　[第 2 讲 PyTorch 双语详解](lectures/02/bilingual.md) · [44 页 PDF](lectures/02/bilingual.pdf) · [跟读说明](lectures/02/README.md)
