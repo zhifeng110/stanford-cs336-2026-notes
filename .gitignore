@@ -1,0 +1,14 @@
+*.mp4
+*.webm
+*.mkv
+*.mov
+*.zip
+.env
+.env.*
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+*.key
+*.pem
