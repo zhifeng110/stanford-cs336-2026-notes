@@ -1,4 +1,4 @@
-[返回第 2 讲](README.md) · [课程目录](../../README.md)
+[返回第 2 讲](README.md) · [课程目录](../../README.md) · [完整课堂源码](lecture_02.py.txt)
 
 # CS336 第 2 讲 · PyTorch 与模型训练的资源估算
 
@@ -8,7 +8,7 @@
 
 老师使用可以逐步执行的 Python 讲义。本笔记按授课顺序分成 44 个学习页，页码由编者添加。点击每页的时间跳到视频，点击代码行号打开斯坦福逐步演示，定位至所列第一行。行号对应课堂版 `lecture_02.py`。时间以累计分钟和秒表示。
 
-每页先读**讲义英文节选**及对应中文，再看**中文补充**和例子。末尾的双语句子供复述练习。补充、算例和复述句由编者撰写，英文节选只覆盖讲义要点。配图存放在同目录的 images 文件夹。
+每页先按步骤阅读**课堂代码**，然后对照**讲义英文节选**和中文。代码保留录课版的缩进、注释和行号，部分段落依赖前文及课程工具。下方的跟练示例由编者编写。末尾的双语句子供复述练习。补充、算例和复述句由编者撰写，英文节选只覆盖讲义要点。配图存放在同目录的 images 文件夹。
 
 | 学习页 | 从这里开始 | 学完能做什么 |
 |---|---|---|
@@ -20,7 +20,7 @@
 | 33–39 | [57:05 · 梯度与优化器](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3425s) | 推导 6NT，算清训练状态的占用 |
 | 40–44 | [72:04 · 训练与显存优化](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4324s) | 写出训练循环，选择省显存的方法 |
 
-**跟练准备**　计算示例使用 Python 3。张量示例需要 PyTorch 2.x 与 einops 0.6 或更高版本。请先运行以下导入。第 10、23 页的 GPU 示例在没有 CUDA 时会跳过。
+**跟练准备**　课堂代码中的 text、image 和 link 用来展示讲义，@inspect 标出课堂观察点。完整运行需要课程仓库中的依赖。跟练示例使用 Python 3。张量示例需要 PyTorch 2.x 与 einops 0.6 或更高版本。请先运行以下导入。第 10、23 页的 GPU 示例在没有 CUDA 时会跳过。
 
 ```python
 import torch
@@ -33,7 +33,16 @@ from einops import einsum, reduce, rearrange
 
 ## 01　训练之前，怎么预测结果？
 
-**Scaling laws**　·　[▶ 00:00–01:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=0s)　·　[课堂代码 L23](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=6)
+**Scaling laws**　·　[▶ 00:00–01:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=0s)　·　[原讲义 L23](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=6)
+
+**课堂代码**
+
+**01 · 展示 Marin 实验结果和预测曲线**　L23–24
+
+```python
+    text("Marin 1e23 FLOPs run finished and [matched forecasts](https://x.com/WilliamBarrHeld/status/2039373983632814318)")
+    image("https://pbs.twimg.com/media/HE1P1HmaUAAjLXF?format=jpg&name=medium", width=700)
+```
 
 **讲义英文节选**
 
@@ -56,7 +65,57 @@ from einops import einsum, reduce, rearrange
 
 ## 02　先算两笔账，再启动训练
 
-**Resource accounting**　·　[▶ 01:00–02:03](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=60s)　·　[课堂代码 L29、30](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=10)
+**Resource accounting**　·　[▶ 01:00–02:03](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=60s)　·　[原讲义 L29、30](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=10)
+
+**课堂代码**
+
+**01 · 提出训练预算问题**　L26–33
+
+```python
+    text("Last lecture: overview, tokenization")
+    text("Today: resource accounting (systems)")
+
+    text("Recall: what's the best model one can train given fixed resources (compute, memory)?")
+    text("In other words: maximize (computational) **efficiency**.")
+    text("Precursor: We need to understand the resources (compute, memory) for a given computation?")
+
+    motivating_questions()
+```
+
+**02 · 明确本讲目标**　L35–38
+
+```python
+    text("What knowledge to take away:")
+    text("- Mechanics: straightforward (PyTorch semantics)")
+    text("- Mindset: resource accounting (remember to do it)")
+    text("- Intuitions: get a sense of how resources are spent, no ML magic today")
+```
+
+**03 · 沿程序入口看整讲顺序**　L40–60
+
+```python
+    # Memory accounting
+    tensors_basics()
+    tensors_memory()
+    tensors_on_gpus()
+
+    # Compute accounting
+    tensor_einops()
+    tensor_operations_flops()
+
+    arithmetic_intensity()
+
+    # Full example
+    deep_linear_network()
+    gradients_basics()
+    gradients_flops()
+    optimizer()
+    train_loop()
+    
+    # More memory optimizations
+    gradient_accumulation()
+    activation_checkpointing()
+```
 
 **讲义英文节选**
 
@@ -77,7 +136,21 @@ from einops import einsum, reduce, rearrange
 
 ## 03　70B 模型要训练多少天？
 
-**Training time**　·　[▶ 02:03–02:50](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=123s)　·　[课堂代码 L72](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=15)
+**Training time**　·　[▶ 02:03–02:50](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=123s)　·　[原讲义 L72](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=15)
+
+**课堂代码**
+
+**01 · 按参数和数据量估算训练天数**　L71–77
+
+```python
+def motivating_questions():
+    text("**Question**: How long would it take to train a 70B parameter model on 15T tokens on 1024 B100s?")
+    total_flops = 6 * 70e9 * 15e12  # @inspect total_flops
+    h100_flop_per_sec = 1979e12 / 2
+    mfu = 0.5
+    flops_per_day = h100_flop_per_sec * mfu * 1024 * 60 * 60 * 24  # @inspect flops_per_day
+    days = total_flops / flops_per_day  # @inspect days
+```
 
 **讲义英文节选**
 
@@ -89,6 +162,7 @@ from einops import einsum, reduce, rearrange
 
 **算一遍**　总量 ≈ 6 × 70×10⁹ × 15×10¹² = 6.3×10²⁴ FLOPs。全机每秒约 1,024 × 989.5×10¹² × 0.5 = 5.066×10¹⁷ FLOP/s。相除再除以 86,400，约 **143.93 天**。
 
+**跟练示例**
 
 ```python
 N, T = 70e9, 15e12
@@ -105,7 +179,21 @@ print(round(6*N*T / speed / 86400, 2))  # 143.93
 
 ## 04　8 张 80 GB 的卡能训练多大模型？
 
-**Memory budget**　·　[▶ 02:50–04:43](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=170s)　·　[课堂代码 L79、83](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=21)
+**Memory budget**　·　[▶ 02:50–04:43](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=170s)　·　[原讲义 L79、83](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=21)
+
+**课堂代码**
+
+**01 · 计算八卡可容纳的参数量并说明估算条件**　L79–85
+
+```python
+    text("**Question**: What's the largest model that can you can train on 8 H100s using AdamW (naively)?")
+    h100_bytes = 80e9  # @inspect h100_bytes
+    bytes_per_parameter = 2 + 2 + (4 + 4)  # parameters, gradients, optimizer state  @inspect bytes_per_parameter
+    num_parameters = (h100_bytes * 8) / bytes_per_parameter  # @inspect num_parameters
+    text("Caveat: activations are not accounted for (depends on batch size and sequence length).")
+
+    text("This is a rough back-of-the-envelope calculation.")
+```
 
 **讲义英文节选**
 
@@ -117,6 +205,7 @@ print(round(6*N*T / speed / 86400, 2))  # 143.93
 
 **算一遍**　640×10⁹ ÷ 12 ≈ **533 亿参数**，是这组假设下的理论上限。若状态全复制，单卡上限约 67 亿，实际还得更小。
 
+**跟练示例**
 
 ```python
 budget = 8 * 80e9
@@ -132,7 +221,28 @@ print(budget / (2+2+4+4) / 1e9)  # 53.33 B
 
 ## 05　张量里装的是什么？
 
-**Tensors**　·　[▶ 04:43–05:33](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=283s)　·　[课堂代码 L89、90](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=34)
+**Tensors**　·　[▶ 04:43–05:33](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=283s)　·　[原讲义 L89、90](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=34)
+
+**课堂代码**
+
+**01 · 模型里有哪些张量**　L88–93
+
+```python
+def tensors_basics():
+    text("Tensors are the basic building block for storing everything:")
+    text("- parameters, gradients, optimizer state, data, activations.")
+
+    text("Example: parameters of the DeepSeek v3.2 model "), link(deepseek_v3_2_2025)
+    link(title="DeepSeek v3.2 model on Hugging Face", url="https://huggingface.co/deepseek-ai/DeepSeek-V3.2?show_file_info=model.safetensors.index.json")
+```
+
+**02 · 对照向量、矩阵与维度**　L95–97
+
+```python
+    x = torch.zeros(4)     # vector @inspect x
+    x = torch.zeros(4, 8)  # matrix @inspect x
+    x = torch.zeros(4, 8)  # rank-3 tensor @inspect x
+```
 
 **讲义英文节选**
 
@@ -144,13 +254,14 @@ print(budget / (2+2+4+4) / 1e9)  # 53.33 B
 
 **例子与应用**　若输入形状为 (2, 4, 8)，可以解读成 2 条句子，每条 4 个位置，每个位置用 8 个数表示。总共 64 个数。
 
+**跟练示例**
 
 ```python
 x = torch.zeros(2, 4, 8)
 print(x.ndim, x.numel())  # 3 64
 ```
 
-**留意**　训练中同样是形状相同的表，权重记录当前模型，梯度记录损失对各个权重的变化率，二者含义不同。
+**留意**　课堂源码第 97 行标注为三维，但实际仍生成二维矩阵。三维写法可参考上方跟练示例。
 
 **用英语复述**　Shape tells you how many entries lie along each axis.  
 形状告诉你每根轴上有多少个元素。
@@ -159,7 +270,35 @@ print(x.ndim, x.numel())  # 3 64
 
 ## 06　读懂 FP32 的 32 个比特
 
-**Floating point**　·　[▶ 05:33–07:11](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=333s)　·　[课堂代码 L106](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=48)
+**Floating point**　·　[▶ 05:33–07:11](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=333s)　·　[原讲义 L106](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=48)
+
+**课堂代码**
+
+**01 · 认识默认浮点类型**　L100–108
+
+```python
+def tensors_memory():
+    text("Almost everything (parameters, gradients, activations, optimizer states) are stored as floating point numbers.")
+
+    text("## float32")
+    link(title="Wikipedia", url="https://en.wikipedia.org/wiki/Single-precision_floating-point_format")
+    image("images/fp32.png", width=600)
+    text("The float32 data type (also known as fp32 or single precision) is the default.")
+    text("Traditionally, in scientific computing, float32 is the baseline; you could use double precision (float64) in some cases.")
+    text("In deep learning, you can be a lot sloppier.")
+```
+
+**02 · 检查类型、元素数量和字节数**　L110–116
+
+```python
+    text("Let's examine memory usage of these tensors.")
+    text("Memory is determined by the (i) number of values and (ii) data type of each value.")
+    x = torch.zeros(4, 8)  # @inspect x
+    assert x.dtype == torch.float32  # Default type
+    assert x.numel() == 4 * 8
+    assert x.element_size() == 4  # Float is 4 bytes
+    assert get_memory_usage(x) == 4 * 8 * 4  # 128 bytes
+```
 
 **讲义英文节选**
 
@@ -182,7 +321,35 @@ print(x.ndim, x.numel())  # 3 64
 
 ## 07　一块权重矩阵占多少显存？
 
-**Storage**　·　[▶ 07:11–08:04](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=431s)　·　[课堂代码 L111](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=52)
+**Storage**　·　[▶ 07:11–08:04](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=431s)　·　[原讲义 L111](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=52)
+
+**课堂代码**
+
+**01 · 计算小矩阵的存储量**　L110–116
+
+```python
+    text("Let's examine memory usage of these tensors.")
+    text("Memory is determined by the (i) number of values and (ii) data type of each value.")
+    x = torch.zeros(4, 8)  # @inspect x
+    assert x.dtype == torch.float32  # Default type
+    assert x.numel() == 4 * 8
+    assert x.element_size() == 4  # Float is 4 bytes
+    assert get_memory_usage(x) == 4 * 8 * 4  # 128 bytes
+```
+
+**02 · 换成 GPT-3 的权重矩阵**　L118–119
+
+```python
+    text("One matrix in the feedforward layer of GPT-3:")
+    assert get_memory_usage(torch.empty(12288 * 4, 12288)) == 2304 * 1024 * 1024  # 2.3 GB @stepover
+```
+
+**03 · 查看字节数的计算函数**　L818–819
+
+```python
+def get_memory_usage(x: torch.Tensor):
+    return x.numel() * x.element_size()
+```
 
 **讲义英文节选**
 
@@ -194,6 +361,7 @@ print(x.ndim, x.numel())  # 3 64
 
 **算一遍**　小矩阵 4 × 8 × 4 = 128 字节。课堂里的 GPT-3 前馈层单块矩阵为 49,152 × 12,288 × 4 = 2,415,919,104 字节，即 **2.25 GiB**。
 
+**跟练示例**
 
 ```python
 x = torch.ones(4, 8, dtype=torch.float32)
@@ -209,7 +377,29 @@ print(x.numel() * x.element_size())  # 128
 
 ## 08　FP16 省了一半空间，小数去哪了？
 
-**Underflow**　·　[▶ 08:04–09:53](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=484s)　·　[课堂代码 L124、127](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=66)
+**Underflow**　·　[▶ 08:04–09:53](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=484s)　·　[原讲义 L124、127](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=66)
+
+**课堂代码**
+
+**01 · 创建半精度张量并核对占用**　L121–126
+
+```python
+    text("## float16")
+    link(title="Wikipedia", url="https://en.wikipedia.org/wiki/Half-precision_floating-point_format")
+    image("images/fp16.png", width=400)
+    text("The float16 data type (also known as fp16 or half precision) cuts down the memory.")
+    x = torch.zeros(4, 8, dtype=torch.float16)  # @inspect x
+    assert x.element_size() == 2
+```
+
+**02 · 用极小值观察下溢**　L127–130
+
+```python
+    text("However, the dynamic range (especially for small numbers) isn't great.")
+    x = torch.tensor([1e-8], dtype=torch.float16)  # @inspect x
+    assert x == 0  # Underflow!
+    text("If this happens when you train, you can get instability.")
+```
 
 **讲义英文节选**
 
@@ -223,6 +413,7 @@ print(x.numel() * x.element_size())  # 128
 
 **例子与应用**　把 10⁻⁸ 转成 FP16 再转回 FP32，结果仍是 0。已经丢掉的信息不会因为换回更高精度而恢复。
 
+**跟练示例**
 
 ```python
 x = torch.tensor([1e-8])
@@ -238,7 +429,22 @@ print(x.half().float())  # tensor([0.])
 
 ## 09　BF16 为什么能保留更小的数？
 
-**Range and precision**　·　[▶ 09:53–11:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=593s)　·　[课堂代码 L136、137](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=77)
+**Range and precision**　·　[▶ 09:53–11:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=593s)　·　[原讲义 L136、137](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=77)
+
+**课堂代码**
+
+**01 · 对比 BF16 的位分配并验证小数是否保留**　L132–139
+
+```python
+    text("## bfloat16")
+    link(title="Wikipedia", url="https://en.wikipedia.org/wiki/Bfloat16_floating-point_format")
+    image("images/bf16.png", width=400)
+    text("Google Brain developed bfloat (brain floating point) in 2018 to address this issue.")
+    text("bfloat16 uses the same memory as float16 but has the same dynamic range as float32!")
+    text("The only catch is that the resolution is worse, but this matters less for deep learning.")
+    x = torch.tensor([1e-8], dtype=torch.bfloat16)  # @inspect x
+    assert x != 0  # No underflow!
+```
 
 **讲义英文节选**
 
@@ -252,6 +458,7 @@ print(x.half().float())  # tensor([0.])
 
 **例子与应用**　从 1 到下一个更大的可表示数，BF16 间隔是 1/128，FP16 是 1/1024。两种格式都占 2 字节。
 
+**跟练示例**
 
 ```python
 x = torch.tensor([1e-8, 1.001])
@@ -267,7 +474,28 @@ print(x.bfloat16().float())  # 约 [1.001e-8, 1.0]
 
 ## 10　混合精度怎么分工？
 
-**Mixed precision**　·　[▶ 11:00–13:04](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=660s)　·　[课堂代码 L146、147](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=85)
+**Mixed precision**　·　[▶ 11:00–13:04](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=660s)　·　[原讲义 L146、147](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=85)
+
+**课堂代码**
+
+**01 · 分配参数与优化器精度**　L141–147
+
+```python
+    text("Implications on training:")
+    text("- Training with float32 works, but requires lots of memory.")
+    text("- Training with fp8, float16 and even bfloat16 is risky, and you can get instability.")
+
+    text("Mixed precision training "), link("https://arxiv.org/pdf/1710.03740.pdf")
+    text("- Use bf16 for parameters, activations, and gradients")
+    text("- Use fp32 for optimizer states")
+```
+
+**02 · 了解自动混合精度**　L149–150
+
+```python
+    text("Pytorch has an automatic mixed precision (AMP) library. "), link(title="docs", url="https://pytorch.org/docs/stable/amp.html")
+    text("Tries to cast things into bf16 when safe (matmuls, not exp).")
+```
 
 **讲义英文节选**
 
@@ -279,6 +507,7 @@ print(x.bfloat16().float())  # 约 [1.001e-8, 1.0]
 
 **例子与应用**　先检查环境是否支持 BF16，再看权重、算子输出和梯度各自的 dtype。如果有数值异常，先用 FP32 跑一个小批次对照。
 
+**跟练示例**
 
 ```python
 if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
@@ -297,7 +526,19 @@ if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
 
 ## 11　FP8 的 E4M3 和 E5M2 怎么读？
 
-**FP8 formats**　·　[▶ 13:04–13:44](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=784s)　·　[课堂代码 L155](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=92)
+**FP8 formats**　·　[▶ 13:04–13:44](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=784s)　·　[原讲义 L155](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=92)
+
+**课堂代码**
+
+**01 · 对照两种 FP8 格式**　L152–156
+
+```python
+    text("## fp8")
+    text("In 2022, fp8 was standardized, motivated by machine learning workloads [primer](https://docs.nvidia.com/deeplearning/transformer-engine/user-guide/examples/fp8_primer.html).")
+    image("https://docs.nvidia.com/deeplearning/transformer-engine/user-guide/_images/fp8_formats.png", width=400)
+    text("H100s support two variants of FP8: E4M3 (range [-448, 448]) and E5M2 ([-57344, 57344]).")
+    text("Reference: "), link("https://arxiv.org/pdf/2209.05433.pdf")
+```
 
 **讲义英文节选**
 
@@ -320,7 +561,22 @@ if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
 
 ## 12　NVFP4 只有 4 位，如何表示不同量级？
 
-**Block scaling**　·　[▶ 13:44–17:02](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=824s)　·　[课堂代码 L160、162](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=96)
+**Block scaling**　·　[▶ 13:44–17:02](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=824s)　·　[原讲义 L160、162](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=96)
+
+**课堂代码**
+
+**01 · 查看可取值、分块缩放和模型实例**　L158–165
+
+```python
+    text("## fp4")
+    text("In 2025, NVIDIA developed [nvfp4](https://developer.nvidia.com/blog/introducing-nvfp4-for-efficient-and-accurate-low-precision-inference/)")
+    text("Only 4 bits per value!")
+    text("Values: -6, -4, -3, -2, -1.5, -1.0, -0.5, 0.0, 0.5, 1.0, 1.5, 2, 3, 4, 6")
+    text("Use a separate scale factor per block")
+    text("Nemotron 3 Super was trained in NVFP4 "), link(nemotron_3_2025)
+
+    text("Some of this is done in NVIDIA libraries outside of user control.")
+```
 
 **讲义英文节选**
 
@@ -341,7 +597,50 @@ if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
 
 ## 13　张量现在住在 CPU 还是 GPU？
 
-**Device placement**　·　[▶ 17:02–18:03](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1022s)　·　[课堂代码 L169、190](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=104)
+**Device placement**　·　[▶ 17:02–18:03](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1022s)　·　[原讲义 L169、190](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=104)
+
+**课堂代码**
+
+**01 · 确认 CPU 上的初始张量**　L168–174
+
+```python
+def tensors_on_gpus():
+    text("By default, tensors are stored in CPU memory.")
+    x = torch.zeros(32, 32)
+    assert x.device == torch.device("cpu")
+
+    text("However, in order to take advantage of the massive parallelism of GPUs, we need to move them to GPU memory.")
+    image("images/cpu-gpu.png", width=600)
+```
+
+**02 · 检查设备并记录初始显存**　L176–184
+
+```python
+    text("Let's first see if we have any GPUs.")
+    if not torch.cuda.is_available():
+        return
+
+    num_gpus = torch.cuda.device_count()  # @inspect num_gpus
+    for i in range(num_gpus):
+        properties = torch.cuda.get_device_properties(i)  # @inspect properties
+
+    memory_allocated = torch.cuda.memory_allocated()  # @inspect memory_allocated
+```
+
+**03 · 比较复制与直接创建的显存开销**　L186–195
+
+```python
+    text("Move the tensor to GPU memory (device 0).")
+    y = x.to("cuda:0")
+    assert y.device == torch.device("cuda", 0)
+
+    text("Or create a tensor directly on the GPU:")
+    z = torch.zeros(32, 32, device="cuda:0")
+
+    new_memory_allocated = torch.cuda.memory_allocated()  # @inspect new_memory_allocated
+    memory_used = new_memory_allocated - memory_allocated  # @inspect memory_used
+    assert memory_used == 2 * (32 * 32 * 4)  # 2 32x32 matrices of 4-byte floats
+```
 
 **讲义英文节选**
 
@@ -355,6 +654,7 @@ if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
 
 **例子与应用**　调试设备报错时，同时打印输入的 x.device 和模型的 next(model.parameters()).device。机器没有 CUDA 也可以做后面的形状练习。
 
+**跟练示例**
 
 ```python
 device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -371,7 +671,36 @@ print(x.device)
 
 ## 14　einops 为什么要给维度起名字？
 
-**Named axes**　·　[▶ 18:03–19:17](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1083s)　·　[课堂代码 L202、212](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=124)
+**Named axes**　·　[▶ 18:03–19:17](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1083s)　·　[原讲义 L202、212](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=124)
+
+**课堂代码**
+
+**01 · 用转置完成批量乘法**　L211–217
+
+```python
+def einops_motivation():
+    text("Easy to mess up the dimensions (what is -2, -1?)...")
+    text("Traditional PyTorch code:")
+    x = torch.ones(2, 2, 3)      # batch seq hidden  @inspect x
+    y = torch.ones(2, 2, 3)      # batch seq hidden  @inspect y
+    z = x @ y.transpose(-2, -1)  # batch seq seq  @inspect z
+    text("Easy to mess up the dimensions (what is -2, -1?)...")
+```
+
+**02 · 看命名维度如何组织三类操作**　L199–208
+
+```python
+def tensor_einops():
+    einops_motivation()
+
+    text("Einops is a library for manipulating tensors where dimensions are named.")
+    text("It is inspired by Einstein summation notation (Einstein, 1916).")
+    link(title="Einops tutorial", url="https://einops.rocks/1-einops-basics/")
+
+    einops_einsum()
+    einops_reduce()
+    einops_rearrange()
+```
 
 **讲义英文节选**
 
@@ -383,6 +712,7 @@ print(x.device)
 
 **例子与应用**　把 (2, 3, 4) 的后两轴交换，得到 (2, 4, 3)。现在每条样本有 4 行，每一行对应一个特征在 3 个位置上的取值。
 
+**跟练示例**
 
 ```python
 x = torch.ones(2, 3, 4)
@@ -399,7 +729,44 @@ assert y.shape == (2, 4, 3)
 
 ## 15　einsum 中消失的轴去了哪里？
 
-**Contraction**　·　[▶ 19:17–20:45](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1157s)　·　[课堂代码 L221、242](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=129)
+**Contraction**　·　[▶ 19:17–20:45](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1157s)　·　[原讲义 L221、242](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=129)
+
+**课堂代码**
+
+**01 · 对照普通矩阵乘法和命名轴的写法**　L220–230
+
+```python
+def einops_einsum():
+    text("Einsum is generalized matrix multiplication with good bookkeeping.")
+
+    x = torch.ones(3, 4)  # seq1 hidden @inspect x
+    y = torch.ones(4, 3)  # hidden seq2 @inspect y
+
+    # Old way
+    z = x @ y   # seq1 seq2  @inspect z
+
+    # New (einops) way
+    z = einsum(x, y, "seq1 hidden, hidden seq2 -> seq1 seq2")  # @inspect z
+```
+
+**02 · 扩展到批量点积与省略号写法**　L232–245
+
+```python
+    text("Let's try a more complex example...")  # @clear x y z
+
+    x = torch.ones(2, 3, 4)  # batch seq1 hidden @inspect x
+    y = torch.ones(2, 3, 4)  # batch seq2 hidden @inspect y
+
+    # Old way
+    z = x @ y.transpose(-2, -1)  # batch seq1 seq2  @inspect z
+
+    # New (einops) way
+    z = einsum(x, y, "batch seq1 hidden, batch seq2 hidden -> batch seq1 seq2")  # @inspect z
+    text("Dimensions that are not named in the output are summed over.")
+
+    # Or can use `...` to represent broadcasting over any number of dimensions
+    z = einsum(x, y, "... seq1 hidden, ... seq2 hidden -> ... seq1 seq2")  # @inspect z
+```
 
 **讲义英文节选**
 
@@ -411,6 +778,7 @@ assert y.shape == (2, 4, 3)
 
 **例子与应用**　一个 3×4 矩阵乘一个 4×3 矩阵，结果是 3×3。若两边全是 1，每个结果都是 4，因为相加了四个 1。
 
+**跟练示例**
 
 ```python
 x, w = torch.ones(3, 4), torch.ones(4, 3)
@@ -427,7 +795,32 @@ assert torch.equal(z, x @ w)
 
 ## 16　注意力为什么要把 K 转置？
 
-**Attention scores**　·　[▶ 20:45–22:55](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1245s)　·　[课堂代码 L241、242](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=138)
+**Attention scores**　·　[▶ 20:45–22:55](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1245s)　·　[原讲义 L241、242](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=138)
+
+**课堂代码**
+
+**01 · 准备两批向量并转置相乘**　L232–238
+
+```python
+    text("Let's try a more complex example...")  # @clear x y z
+
+    x = torch.ones(2, 3, 4)  # batch seq1 hidden @inspect x
+    y = torch.ones(2, 3, 4)  # batch seq2 hidden @inspect y
+
+    # Old way
+    z = x @ y.transpose(-2, -1)  # batch seq1 seq2  @inspect z
+```
+
+**02 · 用轴名与省略号表达批量点积**　L240–245
+
+```python
+    # New (einops) way
+    z = einsum(x, y, "batch seq1 hidden, batch seq2 hidden -> batch seq1 seq2")  # @inspect z
+    text("Dimensions that are not named in the output are summed over.")
+
+    # Or can use `...` to represent broadcasting over any number of dimensions
+    z = einsum(x, y, "... seq1 hidden, ... seq2 hidden -> ... seq1 seq2")  # @inspect z
+```
 
 **讲义英文节选**
 
@@ -439,6 +832,7 @@ assert torch.equal(z, x @ w)
 
 **例子与应用**　故意让 Q 有 3 个位置、K 有 5 个位置，这样容易看出方向。若各向量有 4 个特征，输出应为 (2, 3, 5)，每条样本有 15 个分数。
 
+**跟练示例**
 
 ```python
 q, k = torch.randn(2, 3, 4), torch.randn(2, 5, 4)
@@ -456,7 +850,23 @@ assert torch.allclose(scores, q @ k.transpose(-2, -1))
 
 ## 17　reduce 怎样把一根轴汇总掉？
 
-**Reduction**　·　[▶ 22:55–24:04](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1375s)　·　[课堂代码 L249](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=144)
+**Reduction**　·　[▶ 22:55–24:04](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1375s)　·　[原讲义 L249](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=144)
+
+**课堂代码**
+
+**01 · 比较按轴编号和按轴名称求和**　L248–256
+
+```python
+def einops_reduce():
+    text("You can reduce a single tensor via some operation (e.g., sum, mean, max, min).")
+    x = torch.ones(2, 3, 4)  # batch seq hidden @inspect x
+
+    # Old way
+    y = x.sum(dim=-1)  # @inspect y
+
+    # New (einops) way
+    y = reduce(x, "... hidden -> ...", "sum")  # @inspect y
+```
 
 **讲义英文节选**
 
@@ -468,6 +878,7 @@ assert torch.allclose(scores, q @ k.transpose(-2, -1))
 
 **例子与应用**　对 (2, 3, 4) 的全 1 张量沿特征轴求和，会得到 (2, 3)，每项为 4。若沿位置轴取均值，则得到 (2, 4)，每项为 1。
 
+**跟练示例**
 
 ```python
 x = torch.ones(2, 3, 4)
@@ -485,7 +896,34 @@ print(a.shape, b.shape)  # (2, 3), (2, 4)
 
 ## 18　rearrange 怎样拆头再合并？
 
-**Multi-head layout**　·　[▶ 24:04–27:30](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1444s)　·　[课堂代码 L260、261](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=151)
+**Multi-head layout**　·　[▶ 24:04–27:30](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1444s)　·　[原讲义 L260、261](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=151)
+
+**课堂代码**
+
+**01 · 建立输入和权重**　L259–265
+
+```python
+def einops_rearrange():
+    text("Sometimes, a dimension represents two dimensions")
+    text("...and you want to operate on one of them.")
+
+    x = torch.ones(3, 8)  # seq total_hidden @inspect x
+    text("...where `total_hidden` is a flattened representation of `heads * hidden1`")
+    w = torch.ones(4, 4)  # hidden1 hidden2 @inspect w
+```
+
+**02 · 拆开多头、执行变换、合并输出**　L267–274
+
+```python
+    # Break up `total_hidden` into two dimensions (`heads` and `hidden1`
+    x = rearrange(x, "... (heads hidden1) -> ... heads hidden1", heads=2)  # @inspect x
+
+    # Perform the transformation by `w`
+    x = einsum(x, w, "... hidden1, hidden1 hidden2 -> ... hidden2")  # @inspect x
+
+    # Combine `heads` and `hidden2` back together
+    x = rearrange(x, "... heads hidden2 -> ... (heads hidden2)")  # @inspect x
+```
 
 **讲义英文节选**
 
@@ -497,6 +935,7 @@ print(a.shape, b.shape)  # (2, 3), (2, 4)
 
 **例子与应用**　形状依次是 (3, 8) → (3, 2, 4) → (3, 2, 4) → (3, 8)。若改成 3 个等宽的头，8 无法整除 3，拆分会失败。
 
+**跟练示例**
 
 ```python
 x, w = torch.ones(3, 8), torch.ones(4, 4)
@@ -515,7 +954,30 @@ assert y.shape == (3, 8) and (y == 4).all()
 
 ## 19　FLOPs 和 FLOP/s 差一个斜线
 
-**Work and throughput**　·　[▶ 27:30–28:45](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1650s)　·　[课堂代码 L283、284](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=166)
+**Work and throughput**　·　[▶ 27:30–28:45](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1650s)　·　[原讲义 L283、284](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=166)
+
+**课堂代码**
+
+**01 · 区分工作量与每秒速率**　L277–284
+
+```python
+def tensor_operations_flops():
+    text("Having gone through all the operations, let us examine their computational cost.")
+
+    text("A floating-point operation (FLOP) is a basic operation like addition (x + y) or multiplication (x y).")
+
+    text("Two terribly confusing acronyms (pronounced the same!):")
+    text("- FLOPs: floating-point operations (measure of computation done)")
+    text("- FLOP/s: floating-point operations per second (also written as FLOPS), which is used to measure the speed of hardware.")
+```
+
+**02 · 用已知模型估算数量级**　L286–288
+
+```python
+    text("## Intuitions")
+    text("Training GPT-3 (2020) took 3.14e23 FLOPs. "), article_link("https://lambdalabs.com/blog/demystifying-gpt-3")
+    text("Training GPT-4 (2023) is speculated to take 2e25 FLOPs. "), article_link("https://patmcguinness.substack.com/p/gpt-4-details-revealed")
+```
 
 **讲义英文节选**
 
@@ -536,7 +998,19 @@ assert y.shape == (3, 8) and (y == 4).all()
 
 ## 20　H100 的峰值为什么要除以 2？
 
-**Dense peak**　·　[▶ 28:45–30:50](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1725s)　·　[课堂代码 L290](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=171)
+**Dense peak**　·　[▶ 28:45–30:50](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1725s)　·　[原讲义 L290](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=171)
+
+**课堂代码**
+
+**01 · 用稠密峰值计算多卡预算**　L290–294
+
+```python
+    text("H100 has a peak performance of 1979 teraFLOP/s with sparsity, 50% without "), link(title="spec", url="https://resources.nvidia.com/en-us-tensor-core/nvidia-tensor-core-gpu-datasheet")
+    h100_flop_per_sec = 1979e12 / 2
+
+    text("8 H100s for 2 weeks:")
+    total_flops = 8 * (60 * 60 * 24 * 7) * h100_flop_per_sec  # @inspect total_flops
+```
 
 **讲义英文节选**
 
@@ -548,7 +1022,7 @@ assert y.shape == (3, 8) and (y == 4).all()
 
 **算一遍**　8 张卡按该稠密峰值连续运行 7 天，理论上约完成 4.79×10²¹ FLOPs。若利用率 50%，约为 2.39×10²¹ FLOPs。
 
-**留意**　这里的减半与第 3 页的 50% 利用率含义不同。第一次是选择适用的峰值，第二次才是估计实际训练能发挥多少。
+**留意**　课堂第 293 行写的是两周，第 294 行实际按 7 天计算。稠密峰值减半与 MFU 取 50% 是两步不同的估算。
 
 **用英语复述**　Match the advertised peak to the precision and sparsity of your workload.  
 选择与当前精度和稀疏条件相符的标称峰值。
@@ -557,7 +1031,38 @@ assert y.shape == (3, 8) and (y == 4).all()
 
 ## 21　矩阵乘法的 2BDK 从哪来？
 
-**Matrix multiplication**　·　[▶ 30:50–33:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1850s)　·　[课堂代码 L314](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=187)
+**Matrix multiplication**　·　[▶ 30:50–33:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1850s)　·　[原讲义 L314](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=187)
+
+**课堂代码**
+
+**01 · 根据设备确定矩阵大小**　L296–309
+
+```python
+    text("## Linear model")
+    text("As motivation, suppose you have a linear model.")
+    text("- We have n points")
+    text("- Each point is d-dimsional")
+    text("- The linear model maps each d-dimensional vector to a k outputs")
+
+    if torch.cuda.is_available():
+        B = 16384  # Number of points
+        D = 32768  # Dimension
+        K = 8192   # Number of outputs
+    else:
+        B = 1024
+        D = 256
+        K = 64
+```
+
+**02 · 执行矩阵乘法并统计运算量**　L311–315
+
+```python
+    x = torch.ones(B, D, device=cuda_if_available())
+    w = torch.randn(D, K, device=cuda_if_available())
+    y = x @ w
+    text("We have one multiplication (x[i][j] * w[j][k]) and one addition per (i, j, k) triple.")
+    actual_num_flops = 2 * B * D * K  # @inspect actual_num_flops
+```
 
 **讲义英文节选**
 
@@ -578,7 +1083,49 @@ assert y.shape == (3, 8) and (y == 4).all()
 
 ## 22　前向传播为什么约为 2NT？
 
-**Forward pass**　·　[▶ 33:00–35:12](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1980s)　·　[课堂代码 L325、326](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=196)
+**Forward pass**　·　[▶ 33:00–35:12](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=1980s)　·　[原讲义 L325、326](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=196)
+
+**课堂代码**
+
+**01 · 从矩阵形状算出 2BDK**　L296–315
+
+```python
+    text("## Linear model")
+    text("As motivation, suppose you have a linear model.")
+    text("- We have n points")
+    text("- Each point is d-dimsional")
+    text("- The linear model maps each d-dimensional vector to a k outputs")
+
+    if torch.cuda.is_available():
+        B = 16384  # Number of points
+        D = 32768  # Dimension
+        K = 8192   # Number of outputs
+    else:
+        B = 1024
+        D = 256
+        K = 64
+
+    x = torch.ones(B, D, device=cuda_if_available())
+    w = torch.randn(D, K, device=cuda_if_available())
+    y = x @ w
+    text("We have one multiplication (x[i][j] * w[j][k]) and one addition per (i, j, k) triple.")
+    actual_num_flops = 2 * B * D * K  # @inspect actual_num_flops
+```
+
+**02 · 把运算量换算成参数量与 token 数**　L317–326
+
+```python
+    text("## FLOPs of other operations")
+    text("- Elementwise operation on a m x n matrix requires O(m n) FLOPs.")
+    text("- Addition of two m x n matrices requires m n FLOPs.")
+    text("In general, no other operation that you'd encounter in deep learning is as expensive as matrix multiplication for large enough matrices.")
+
+    text("Interpretation:")
+    text("- B is the number of data points")
+    text("- (D K) is the number of parameters")
+    text("- FLOPs for forward pass is 2 (# tokens) (# parameters)")
+    text("It turns out this generalizes to Transformers (to a first-order approximation).")
+```
 
 **讲义英文节选**
 
@@ -599,7 +1146,43 @@ assert y.shape == (3, 8) and (y == 4).all()
 
 ## 23　GPU 计时为什么要等待同步？
 
-**GPU timing**　·　[▶ 35:12–37:05](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2112s)　·　[课堂代码 L328、329](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=198)
+**GPU timing**　·　[▶ 35:12–37:05](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2112s)　·　[原讲义 L328、329](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=198)
+
+**课堂代码**
+
+**01 · 从计时结果计算吞吐率**　L328–331
+
+```python
+    text("How do our FLOPs calculations translate to wall-clock time (seconds)?")
+    text("Let us time it!")
+    actual_time = time_matmul(x, w)  # @inspect actual_time
+    actual_flop_per_sec = actual_num_flops / actual_time  # @inspect actual_flop_per_sec
+```
+
+**02 · 展开计时函数，核对同步与重复测量**　L854–873
+
+```python
+def time_matmul(a: torch.Tensor, b: torch.Tensor) -> float:
+    """Return the number of seconds required to perform `a @ b`."""
+
+    # Wait until previous CUDA threads are done
+    if torch.cuda.is_available():
+        torch.cuda.synchronize()
+
+    def run():
+        # Perform the operation
+        a @ b
+
+        # Wait until CUDA threads are done
+        if torch.cuda.is_available():
+            torch.cuda.synchronize()
+
+    # Time the operation `num_trials` times
+    num_trials = 5
+    total_time = timeit.timeit(run, number=num_trials)
+
+    return total_time / num_trials
+```
 
 **讲义英文节选**
 
@@ -611,6 +1194,7 @@ assert y.shape == (3, 8) and (y == 4).all()
 
 **例子与应用**　把同一个矩阵乘法连续执行 50 次，整组前后各同步一次，再用总时长除以 50。不要为方便测速把频繁同步塞进正式训练循环。
 
+**跟练示例**
 
 ```python
 import time
@@ -635,7 +1219,69 @@ if torch.cuda.is_available():
 
 ## 24　MFU 和任务管理器里的 GPU 利用率一样吗？
 
-**Model FLOPs utilization**　·　[▶ 37:05–40:28](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2225s)　·　[课堂代码 L340、342](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=234)
+**Model FLOPs utilization**　·　[▶ 37:05–40:28](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2225s)　·　[原讲义 L340、342](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=234)
+
+**课堂代码**
+
+**01 · 定时、查峰值并计算 MFU**　L328–347
+
+```python
+    text("How do our FLOPs calculations translate to wall-clock time (seconds)?")
+    text("Let us time it!")
+    actual_time = time_matmul(x, w)  # @inspect actual_time
+    actual_flop_per_sec = actual_num_flops / actual_time  # @inspect actual_flop_per_sec
+
+    text("Each GPU has a specification sheet that reports the peak performance.")
+    text("- Example: "), link(title="H100 spec", url="https://resources.nvidia.com/en-us-tensor-core/nvidia-tensor-core-gpu-datasheet")
+    text("Note that the FLOP/s depends heavily on the data type!")
+    promised_flop_per_sec = get_promised_flop_per_sec(x.dtype)  # @inspect promised_flop_per_sec
+
+    text("## Model FLOPs utilization (MFU)")
+
+    text("Definition: (actual FLOP/s) / (promised FLOP/s) [ignore communication/overhead]")
+    mfu = actual_flop_per_sec / promised_flop_per_sec  # @inspect mfu
+    text("Usually, MFU of ≥ 0.5 is quite good (and will be higher if matmuls dominate)")
+
+    text("## Summary")
+    text("- Matrix multiplications dominate: (2 m n p) FLOPs")
+    text("- FLOP/s depends on hardware (B200 >> H100) and data type (bfloat16 >> float32)")
+    text("- Model FLOPs utilization (MFU): (actual FLOP/s) / (promised FLOP/s)")
+```
+
+**02 · 查看完整的硬件峰值查询函数**　L822–851
+
+```python
+def get_promised_flop_per_sec(dtype: torch.dtype) -> float:
+    """Return the peak FLOP/s for `device` operating on `dtype`."""
+    if not torch.cuda.is_available():
+        # No CUDA device available, so can't get FLOP/s
+        return 1
+    properties = torch.cuda.get_device_properties(cuda_if_available())
+
+    if "A100" in properties.name:
+        # https://www.nvidia.com/content/dam/en-zz/Solutions/Data-Center/a100/pdf/nvidia-a100-datasheet-us-nvidia-1758950-r4-web.pdf
+        if dtype == torch.float32:
+            return 19.5e12
+        if dtype in (torch.bfloat16, torch.float16):
+            return 312e12
+        raise ValueError(f"Unknown dtype: {dtype}")
+
+    if "H100" in properties.name:
+        # https://www.nvidia.com/en-us/data-center/h100/
+        if dtype == torch.float32:
+            return 67.5e12
+        if dtype in (torch.bfloat16, torch.float16):
+            return 1979e12 / 2  # 1979 is for sparse, dense is half of that
+        raise ValueError(f"Unknown dtype: {dtype}")
+
+    if "B200" in properties.name:
+        # https://www.primeline-solutions.com/media/categories/server/nach-gpu/nvidia-hgx-h200/nvidia-blackwell-b200-datasheet.pdf
+        if dtype == torch.float32:
+            return 75e12
+        if dtype in (torch.bfloat16, torch.float16):
+            return 4.5e15 / 2  # 4.5e15 is for sparse, dense is half of that
+        raise ValueError(f"Unknown dtype: {dtype}")
+```
 
 **讲义英文节选**
 
@@ -656,7 +1302,41 @@ if torch.cuda.is_available():
 
 ## 25　显存容量够，为什么还会慢？
 
-**Memory bandwidth**　·　[▶ 40:28–42:27](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2428s)　·　[课堂代码 L438、439](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=251)
+**Memory bandwidth**　·　[▶ 40:28–42:27](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2428s)　·　[原讲义 L438、439](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=251)
+
+**课堂代码**
+
+**01 · 核对计算与访存的两个上限**　L428–441
+
+```python
+def arithmetic_intensity():
+    image("images/compute-memory.png", width=300)
+    text("How to compute a thing:")
+    text("1. Send inputs from memory to accelerator")
+    text("2. Perform computation")
+    text("3. Send outputs from accelerator to memory")
+
+    text("How long does this take?")
+
+    text("Depends on two things:")
+    text("1. Accelerator speed (FLOP/s)")
+    text("1. Memory bandwidth (bytes/s)")
+    assert h100_flop_per_sec == 1979e12 / 2  # Half without sparsity
+    assert h100_bytes_per_sec == 3.35e12
+```
+
+**02 · 依次比较五种算子**　L443–450
+
+```python
+    arithmetic_intensity_relu()
+    arithmetic_intensity_gelu()
+    arithmetic_intensity_dot_product()
+    arithmetic_intensity_matrix_vector_product()
+    arithmetic_intensity_matmul()
+
+    # Let's visualize it
+    roofline_plots()
+```
 
 **讲义英文节选**
 
@@ -679,7 +1359,37 @@ if torch.cuda.is_available():
 
 ## 26　ReLU 只做一次比较，为什么还要等？
 
-**ReLU**　·　[▶ 42:27–45:52](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2547s)　·　[课堂代码 L468、469](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=267)
+**ReLU**　·　[▶ 42:27–45:52](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2547s)　·　[原讲义 L468、469](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=267)
+
+**课堂代码**
+
+**01 · 计算 ReLU 的读写量与操作数**　L453–459
+
+```python
+def arithmetic_intensity_relu():
+    n = 1024 * 1024
+    x = torch.ones(n, dtype=torch.bfloat16, device=cuda_if_available())
+    y = torch.relu(x)
+
+    bytes = (2 * n) + (2 * n)  # Read x, write y (bf16 is 2 bytes/float)
+    flops = n  # n comparisons
+```
+
+**02 · 比较计算时间和搬运时间**　L461–471
+
+```python
+    communication_time = bytes / h100_bytes_per_sec  # @inspect communication_time
+    computation_time = flops / h100_flop_per_sec  # @inspect computation_time
+
+    text("Assume we can overlap communication and computation perfectly.")
+    total_time = max(communication_time, computation_time)  # @inspect total_time
+
+    text("What is the bottleneck?")
+    text("- Memory-bound: communication time > computation time")
+    text("- Compute-bound: computation time > communication time")
+
+    text("In this case, ReLU is memory-bound.")
+```
 
 **讲义英文节选**
 
@@ -700,7 +1410,52 @@ if torch.cuda.is_available():
 
 ## 27　怎么一眼判断算力瓶颈和带宽瓶颈？
 
-**Arithmetic intensity**　·　[▶ 45:52–48:23](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2752s)　·　[课堂代码 L474、477](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=271)
+**Arithmetic intensity**　·　[▶ 45:52–48:23](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2752s)　·　[原讲义 L474、477](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=271)
+
+**课堂代码**
+
+**01 · 回顾 ReLU 的流量和计算开销**　L453–471
+
+```python
+def arithmetic_intensity_relu():
+    n = 1024 * 1024
+    x = torch.ones(n, dtype=torch.bfloat16, device=cuda_if_available())
+    y = torch.relu(x)
+
+    bytes = (2 * n) + (2 * n)  # Read x, write y (bf16 is 2 bytes/float)
+    flops = n  # n comparisons
+
+    communication_time = bytes / h100_bytes_per_sec  # @inspect communication_time
+    computation_time = flops / h100_flop_per_sec  # @inspect computation_time
+
+    text("Assume we can overlap communication and computation perfectly.")
+    total_time = max(communication_time, computation_time)  # @inspect total_time
+
+    text("What is the bottleneck?")
+    text("- Memory-bound: communication time > computation time")
+    text("- Compute-bound: computation time > communication time")
+
+    text("In this case, ReLU is memory-bound.")
+```
+
+**02 · 比较硬件强度与任务强度**　L473–486
+
+```python
+    text("Alternative way to see this:")
+    text("Accelerator intensity: how much work can the accelerator do per byte transferred?")
+    h100_accelerator_intensity = h100_flop_per_sec / h100_bytes_per_sec  # @inspect h100_accelerator_intensity
+
+    text("Arithmetic intensity: how much actual work per byte for this workload?")
+    arithmetic_intensity = flops / bytes  # ~1/2 @inspect arithmetic_intensity
+
+    text("What is the bottleneck")
+    text("- Memory-bound: arithmetic intensity < accelerator intensity")
+    text("- Compute-bound: arithmetic intensity > accelerator intensity")
+
+    assert arithmetic_intensity < h100_accelerator_intensity
+
+    text("In general, we'll find ourselves memory bound, so higher arithmetic intensity is good!")
+```
 
 **讲义英文节选**
 
@@ -712,6 +1467,7 @@ if torch.cuda.is_available():
 
 **算一遍**　课堂 H100 的分界值约为 989.5×10¹² ÷ (3.35×10¹²) = **295.4 FLOP/字节**。ReLU 的 0.25 远在它左边。
 
+**跟练示例**
 
 ```python
 threshold = 989.5e12 / 3.35e12
@@ -719,7 +1475,7 @@ for intensity in (0.25, 5, 1024/3):
     print("偏带宽" if intensity < threshold else "偏算力")
 ```
 
-**留意**　低于分界值时，优先减少数据搬运或提高复用。高于分界值时，再优先检查矩阵计算效率。实际瓶颈仍需实测验证。
+**留意**　第 478 行注释写了约 1/2，计入读和写后应为 1/4。老师在 46:59 作了更正。
 
 **用英语复述**　Compare work per byte against the hardware threshold.  
 用每字节的工作量与硬件分界值比较。
@@ -728,7 +1484,34 @@ for intensity in (0.25, 5, 1024/3):
 
 ## 28　GELU 算得更多，耗时也会成倍增加吗？
 
-**GELU**　·　[▶ 48:23–49:45](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2903s)　·　[课堂代码 L502、503](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=291)
+**GELU**　·　[▶ 48:23–49:45](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2903s)　·　[原讲义 L502、503](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=291)
+
+**课堂代码**
+
+**01 · 估计 GELU 的每字节计算量**　L489–497
+
+```python
+def arithmetic_intensity_gelu():
+    n = 1024
+    x = torch.ones(n, dtype=torch.bfloat16, device=cuda_if_available())
+    y = F.gelu(x)  # GELU(x) = 0.5 x (1 + tanh(sqrt(2/pi) (x + 0.044715 x^3)))
+
+    bytes = (2 * n) + (2 * n)  # Read x, write y (bf16 is 2 bytes/float)
+    flops = 20 * n  # tanh can approximated in various ways (e.g., polynomial)
+
+    arithmetic_intensity = flops / bytes  # @inspect arithmetic_intensity
+```
+
+**02 · 判断是否仍受带宽限制**　L499–504
+
+```python
+    h100_accelerator_intensity = h100_flop_per_sec / h100_bytes_per_sec  # @inspect h100_accelerator_intensity
+    assert arithmetic_intensity < h100_accelerator_intensity
+
+    text("Note that GeLU does more work than ReLU per byte moved, so it has higher arithmetic intensity.")
+    text("But still memory-bound!")
+    text("In other words, ReLU is not faster than GeLU (when doing things in an isolated way).")
+```
 
 **讲义英文节选**
 
@@ -749,7 +1532,47 @@ for intensity in (0.25, 5, 1024/3):
 
 ## 29　点积和矩阵乘向量慢在哪里？
 
-**Dot product and GEMV**　·　[▶ 49:45–51:21](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2985s)　·　[课堂代码 L516、520、532、536](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=303)
+**Dot product and GEMV**　·　[▶ 49:45–51:21](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=2985s)　·　[原讲义 L516、520、532、536](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=303)
+
+**课堂代码**
+
+**01 · 统计两个向量做点积的开销**　L507–520
+
+```python
+def arithmetic_intensity_dot_product():
+    n = 1024
+    x = torch.ones(n, dtype=torch.bfloat16, device=cuda_if_available())
+    w = torch.ones(n, dtype=torch.bfloat16, device=cuda_if_available())
+    y = x @ w
+
+    bytes = (2 * n) + (2 * n) + 2  # Read x, read w, write y
+    flops = 2 * n - 1  # n multiplications, n-1 additions
+
+    arithmetic_intensity = flops / bytes  # ~1/2 @inspect arithmetic_intensity
+
+    h100_accelerator_intensity = h100_flop_per_sec / h100_bytes_per_sec  # @inspect h100_accelerator_intensity
+    assert arithmetic_intensity < h100_accelerator_intensity
+    text("Memory-bound!")
+```
+
+**02 · 把一个向量换成矩阵再计算**　L523–536
+
+```python
+def arithmetic_intensity_matrix_vector_product():
+    n = 1024
+    x = torch.ones(n, dtype=torch.bfloat16, device=cuda_if_available())
+    w = torch.ones(n, n, dtype=torch.bfloat16, device=cuda_if_available())
+    y = x @ w
+
+    bytes = (2 * n) + (2 * n * n) + (2 * n)  # Read x, read w, write y
+    flops = n * (2 * n - 1)  # n dot-products
+
+    arithmetic_intensity = flops / bytes  # ~1 @inspect arithmetic_intensity
+
+    h100_accelerator_intensity = h100_flop_per_sec / h100_bytes_per_sec  # @inspect h100_accelerator_intensity
+    assert arithmetic_intensity < h100_accelerator_intensity
+    text("Memory-bound!")
+```
 
 **讲义英文节选**
 
@@ -770,7 +1593,34 @@ for intensity in (0.25, 5, 1024/3):
 
 ## 30　矩阵乘矩阵为什么更能用足 GPU？
 
-**Data reuse**　·　[▶ 51:21–52:25](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3081s)　·　[课堂代码 L551、553](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=332)
+**Data reuse**　·　[▶ 51:21–52:25](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3081s)　·　[原讲义 L551、553](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=332)
+
+**课堂代码**
+
+**01 · 对两个方阵计算算术强度**　L538–547
+
+```python
+def arithmetic_intensity_matmul():
+    n = 1024
+    x = torch.ones(n, n, dtype=torch.bfloat16, device=cuda_if_available())
+    w = torch.ones(n, n, dtype=torch.bfloat16, device=cuda_if_available())
+    y = x @ w
+
+    bytes = (2 * n * n) + (2 * n * n) + (2 * n * n)  # Read x, read w, write y
+    flops = n * n * (2 * n - 1)  # n^2 dot products
+
+    arithmetic_intensity = flops / bytes  # ~n/3 @inspect arithmetic_intensity
+```
+
+**02 · 检查是否越过硬件分界值**　L549–553
+
+```python
+    h100_accelerator_intensity = h100_flop_per_sec / h100_bytes_per_sec  # @inspect h100_accelerator_intensity
+    assert arithmetic_intensity > h100_accelerator_intensity
+    text("Finally, compute-bound!")
+
+    text("As long as we have large matrices, we're compute-bound (saturating the accelerator).")
+```
 
 **讲义英文节选**
 
@@ -782,6 +1632,7 @@ for intensity in (0.25, 5, 1024/3):
 
 **算一遍**　强度约为 2n³/(6n²) = n/3。n=256 时约 85，n=1,024 时约 341。后者已经跨过 295.4 这条线。
 
+**跟练示例**
 
 ```python
 for n in (256, 512, 1024, 2048):
@@ -799,7 +1650,53 @@ for n in (256, 512, 1024, 2048):
 
 ## 31　为什么训练和逐字生成的速度不同？
 
-**Prefill and decode**　·　[▶ 52:25–55:49](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3145s)　·　[课堂代码 L554、555](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=334)
+**Prefill and decode**　·　[▶ 52:25–55:49](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3145s)　·　[原讲义 L554、555](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=334)
+
+**课堂代码**
+
+**01 · 单个向量乘权重矩阵**　L523–536
+
+```python
+def arithmetic_intensity_matrix_vector_product():
+    n = 1024
+    x = torch.ones(n, dtype=torch.bfloat16, device=cuda_if_available())
+    w = torch.ones(n, n, dtype=torch.bfloat16, device=cuda_if_available())
+    y = x @ w
+
+    bytes = (2 * n) + (2 * n * n) + (2 * n)  # Read x, read w, write y
+    flops = n * (2 * n - 1)  # n dot-products
+
+    arithmetic_intensity = flops / bytes  # ~1 @inspect arithmetic_intensity
+
+    h100_accelerator_intensity = h100_flop_per_sec / h100_bytes_per_sec  # @inspect h100_accelerator_intensity
+    assert arithmetic_intensity < h100_accelerator_intensity
+    text("Memory-bound!")
+```
+
+**02 · 多个位置一起计算时能否复用权重**　L538–557
+
+```python
+def arithmetic_intensity_matmul():
+    n = 1024
+    x = torch.ones(n, n, dtype=torch.bfloat16, device=cuda_if_available())
+    w = torch.ones(n, n, dtype=torch.bfloat16, device=cuda_if_available())
+    y = x @ w
+
+    bytes = (2 * n * n) + (2 * n * n) + (2 * n * n)  # Read x, read w, write y
+    flops = n * n * (2 * n - 1)  # n^2 dot products
+
+    arithmetic_intensity = flops / bytes  # ~n/3 @inspect arithmetic_intensity
+
+    h100_accelerator_intensity = h100_flop_per_sec / h100_bytes_per_sec  # @inspect h100_accelerator_intensity
+    assert arithmetic_intensity > h100_accelerator_intensity
+    text("Finally, compute-bound!")
+
+    text("As long as we have large matrices, we're compute-bound (saturating the accelerator).")
+    text("Training Transformers involves big matrix multiplications")
+    text("Matrix-vector product is what happens during inference, which is why inference is memory-bound.")
+
+    text("Note: arithmetic/accelerator intensity depends on the precision (bf16 versus fp32)")
+```
 
 **讲义英文节选**
 
@@ -820,7 +1717,22 @@ for n in (256, 512, 1024, 2048):
 
 ## 32　Roofline 图应该从哪儿读？
 
-**Roofline model**　·　[▶ 55:49–57:05](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3349s)　·　[课堂代码 L561、565](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=340)
+**Roofline model**　·　[▶ 55:49–57:05](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3349s)　·　[原讲义 L561、565](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=340)
+
+**课堂代码**
+
+**01 · 对照图中的横轴、曲线和折点**　L560–567
+
+```python
+def roofline_plots():
+    text("We can visualize the relationship between arithmetic intensity and performance using roofline plots.")
+    image("https://jax-ml.github.io/scaling-book/assets/img/roofline-improved-1400.webp", width=600)
+    text("- Each slice on the x-axis is a particular computation (with some arithmetic intensity)")
+    text("- Each piecewise linear function corresponds to a particular hardware")
+    text("- Kink is the accelerator intensity (transition from memory-bound to compute-bound)")
+
+    link("https://jax-ml.github.io/scaling-book/roofline/")
+```
 
 **讲义英文节选**
 
@@ -843,7 +1755,68 @@ for n in (256, 512, 1024, 2048):
 
 ## 33　把单个矩阵乘法堆成网络
 
-**Network depth**　·　[▶ 57:05–59:10](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3425s)　·　[课堂代码 L572](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=351)
+**Network depth**　·　[▶ 57:05–59:10](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3425s)　·　[原讲义 L572](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=351)
+
+**课堂代码**
+
+**01 · 构造网络、核对参数量并执行前向**　L570–585
+
+```python
+def deep_linear_network():
+    image("images/deep-network.png", width=700)
+    text("Consider a deep network with L layers and D-dimensional inputs, activations, and outputs.")
+
+    # Define the network
+    D = 8  # Dimensionality of input, activations, and output
+    L = 3  # Number of layers
+    model = DeepNetwork(dim=D, num_layers=L).to(cuda_if_available())
+
+    num_parameters = get_num_parameters(model)  # @inspect num_parameters @stepover
+    assert num_parameters == (D * D) * L
+
+    # Run the model on a batch of data
+    B = 4  # Batch size
+    x = torch.randn(B, D, device=cuda_if_available())  # @inspect x
+    y = model(x)  # @inspect y
+```
+
+**02 · 查看单层的权重和激活**　L588–597
+
+```python
+class Block(nn.Module):
+    """Simple block that applies a linear transformation followed by a ReLU nonlinearity."""
+    def __init__(self, dim: int):
+        super().__init__()
+        self.weight = nn.Parameter(torch.randn(dim, dim) / np.sqrt(dim))
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        x = x @ self.weight  # Linear
+        x = F.relu(x)        # Activation
+        return x
+```
+
+**03 · 将各层依次串联**　L600–610
+
+```python
+class DeepNetwork(nn.Module):
+    """Map `dim`-vector to a `dim`-vector."""
+    def __init__(self, dim: int, num_layers: int):
+        super().__init__()
+        self.layers = nn.ModuleList([Block(dim) for i in range(num_layers)])
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # Apply all the layers sequentially
+        for layer in self.layers:
+            x = layer(x)  # @stepover
+        return x
+```
+
+**04 · 统计模型参数**　L876–877
+
+```python
+def get_num_parameters(model: nn.Module) -> int:
+    return sum(param.numel() for param in model.parameters())
+```
 
 **讲义英文节选**
 
@@ -857,6 +1830,7 @@ for n in (256, 512, 1024, 2048):
 
 **算一遍**　D=8、L=3 时，不带偏置的网络共有 3×8×8 = **192 个参数**。把批大小从 4 改到 8，参数量不变，激活数据量约翻倍。
 
+**跟练示例**
 
 ```python
 from torch import nn
@@ -876,7 +1850,37 @@ assert sum(p.numel() for p in net.parameters()) == 192
 
 ## 34　调用 backward 后，梯度怎么来的？
 
-**Autograd**　·　[▶ 59:10–60:08](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3550s)　·　[课堂代码 L357、363](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=396)
+**Autograd**　·　[▶ 59:10–60:08](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3550s)　·　[原讲义 L357、363](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=396)
+
+**课堂代码**
+
+**01 · 建立输入和权重，计算预测与损失**　L350–361
+
+```python
+def gradients_basics():
+    text("So far, we've constructed tensors (which correspond to either parameters or data) and passed them through operations (forward).")
+    text("Now, we're going to compute the gradient (backward).")
+
+    text("As a simple example, let's consider the simple linear model:")
+    text("y = 0.5 (x * w - 5)^2")
+
+    text("Forward pass: compute loss")
+    x = torch.tensor([1., 2, 3])
+    w = torch.tensor([1., 1, 1], requires_grad=True)  # Want gradient
+    pred_y = x @ w
+    loss = 0.5 * (pred_y - 5).pow(2)
+```
+
+**02 · 反向传播并检查梯度**　L363–368
+
+```python
+    text("Backward pass: compute gradients")
+    loss.backward()
+    assert loss.grad is None
+    assert pred_y.grad is None
+    assert x.grad is None
+    assert torch.equal(w.grad, torch.tensor([1, 2, 3]))  # @inspect w.grad
+```
 
 **讲义英文节选**
 
@@ -888,6 +1892,7 @@ assert sum(p.numel() for p in net.parameters()) == 192
 
 **例子与应用**　若把目标改成 7，预测仍为 6，误差变成 −1，梯度变成 (−1,−2,−3)。损失大小和刚才一样，更新方向却相反。
 
+**跟练示例**
 
 ```python
 x = torch.tensor([1., 2., 3.])
@@ -906,7 +1911,40 @@ print(w.grad)  # tensor([1., 2., 3.])
 
 ## 35　反向传播为什么要保留中间结果？
 
-**Saved activations**　·　[▶ 60:08–62:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3608s)　·　[课堂代码 L379、395](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=414)
+**Saved activations**　·　[▶ 60:08–62:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3608s)　·　[原讲义 L379、395](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=414)
+
+**课堂代码**
+
+**01 · 准备两层网络的输入和权重**　L371–382
+
+```python
+def gradients_flops():
+    text("Let us count the FLOPs for computing gradients.")
+
+    image("images/deep-network.png", width=700)
+
+    B = 1024  # Number of points
+    D = 256   # Dimension
+
+    text("Define a simplified model (2-layer linear network):")
+    x = torch.ones(B, D, device=cuda_if_available())
+    w1 = torch.randn(D, D, device=cuda_if_available(), requires_grad=True)
+    w2 = torch.randn(D, D, device=cuda_if_available(), requires_grad=True)
+```
+
+**02 · 完成前向并保留中间梯度**　L384–392
+
+```python
+    # Forward pass
+    h1 = einsum(x, w1, "batch in, in out -> batch out")  # x @ w1
+    h2 = einsum(h1, w2, "batch in, in out -> batch out")  # h1 @ w2
+    loss = (h2.mean() - 0)**2  # Regress everything to 0 (arbitrary)
+
+    # Backward pass
+    h1.retain_grad()  # For debugging
+    h2.retain_grad()  # For debugging
+    loss.backward()
+```
 
 **讲义英文节选**
 
@@ -927,7 +1965,64 @@ print(w.grad)  # tensor([1., 2., 3.])
 
 ## 36　用形状推导两个梯度公式
 
-**Matrix gradients**　·　[▶ 62:00–65:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3720s)　·　[课堂代码 L402、403、404](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=429)
+**Matrix gradients**　·　[▶ 62:00–65:00](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3720s)　·　[原讲义 L402、403、404](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=429)
+
+**课堂代码**
+
+**01 · 建立两层网络，取得自动求导结果**　L371–392
+
+```python
+def gradients_flops():
+    text("Let us count the FLOPs for computing gradients.")
+
+    image("images/deep-network.png", width=700)
+
+    B = 1024  # Number of points
+    D = 256   # Dimension
+
+    text("Define a simplified model (2-layer linear network):")
+    x = torch.ones(B, D, device=cuda_if_available())
+    w1 = torch.randn(D, D, device=cuda_if_available(), requires_grad=True)
+    w2 = torch.randn(D, D, device=cuda_if_available(), requires_grad=True)
+
+    # Forward pass
+    h1 = einsum(x, w1, "batch in, in out -> batch out")  # x @ w1
+    h2 = einsum(h1, w2, "batch in, in out -> batch out")  # h1 @ w2
+    loss = (h2.mean() - 0)**2  # Regress everything to 0 (arbitrary)
+
+    # Backward pass
+    h1.retain_grad()  # For debugging
+    h2.retain_grad()  # For debugging
+    loss.backward()
+```
+
+**02 · 推导并校验输入梯度**　L394–407
+
+```python
+    text("## Zoom in on one layer")
+    text("Let's focus on the second layer h1 --w2--> h2.")
+
+    text("**Forward pass**: Recall the number of forward FLOPs (bf16): ")
+    num_forward_flops = 2 * B * D * D   # @inspect num_forward_flops
+
+    text("**Backward pass**: How many FLOPs is running the backward pass?")
+
+    text("We need to compute:")
+    text("- h1.grad = d loss / d h1")
+    text("- w2.grad = d loss / d w2")
+
+    h1_grad = einsum(h2.grad, w2, "batch out, in out -> batch in")
+    assert torch.allclose(h1.grad, h1_grad)
+```
+
+**03 · 校验权重梯度并统计反向开销**　L409–412
+
+```python
+    w2_grad = einsum(h2.grad, h1, "batch out, batch in -> in out")
+    assert torch.allclose(w2.grad, w2_grad)
+
+    num_backward_flops = (2 * B * D * D) + (2 * B * D * D)  # @inspect num_backward_flops
+```
 
 **讲义英文节选**
 
@@ -939,6 +2034,7 @@ print(w.grad)  # tensor([1., 2., 3.])
 
 **例子与应用**　输入梯度 dX = G @ W.T，形状 (B,K)×(K,D) → (B,D)。权重梯度 dW = X.T @ G，形状 (D,B)×(B,K) → (D,K)。
 
+**跟练示例**
 
 ```python
 x = torch.randn(4, 8, requires_grad=True)
@@ -958,7 +2054,77 @@ assert torch.allclose(w.grad, x.T @ g)
 
 ## 37　终于能解释训练公式 6NT
 
-**Training FLOPs**　·　[▶ 65:00–67:05](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3900s)　·　[课堂代码 L420、421、422](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=441)
+**Training FLOPs**　·　[▶ 65:00–67:05](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=3900s)　·　[原讲义 L420、421、422](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=441)
+
+**课堂代码**
+
+**01 · 从两层网络得到前向与反向结果**　L371–392
+
+```python
+def gradients_flops():
+    text("Let us count the FLOPs for computing gradients.")
+
+    image("images/deep-network.png", width=700)
+
+    B = 1024  # Number of points
+    D = 256   # Dimension
+
+    text("Define a simplified model (2-layer linear network):")
+    x = torch.ones(B, D, device=cuda_if_available())
+    w1 = torch.randn(D, D, device=cuda_if_available(), requires_grad=True)
+    w2 = torch.randn(D, D, device=cuda_if_available(), requires_grad=True)
+
+    # Forward pass
+    h1 = einsum(x, w1, "batch in, in out -> batch out")  # x @ w1
+    h2 = einsum(h1, w2, "batch in, in out -> batch out")  # h1 @ w2
+    loss = (h2.mean() - 0)**2  # Regress everything to 0 (arbitrary)
+
+    # Backward pass
+    h1.retain_grad()  # For debugging
+    h2.retain_grad()  # For debugging
+    loss.backward()
+```
+
+**02 · 比较一层的前向和两次反向乘法**　L394–412
+
+```python
+    text("## Zoom in on one layer")
+    text("Let's focus on the second layer h1 --w2--> h2.")
+
+    text("**Forward pass**: Recall the number of forward FLOPs (bf16): ")
+    num_forward_flops = 2 * B * D * D   # @inspect num_forward_flops
+
+    text("**Backward pass**: How many FLOPs is running the backward pass?")
+
+    text("We need to compute:")
+    text("- h1.grad = d loss / d h1")
+    text("- w2.grad = d loss / d w2")
+
+    h1_grad = einsum(h2.grad, w2, "batch out, in out -> batch in")
+    assert torch.allclose(h1.grad, h1_grad)
+
+    w2_grad = einsum(h2.grad, h1, "batch out, batch in -> in out")
+    assert torch.allclose(w2.grad, w2_grad)
+
+    num_backward_flops = (2 * B * D * D) + (2 * B * D * D)  # @inspect num_backward_flops
+```
+
+**03 · 推广到全部层并得出 6NT**　L414–425
+
+```python
+    text("Note that the backward pass is 2x more expensive than the forward pass.")
+
+    text("## Consider all layers")
+    text("This was just for w2, need to apply it to all parameters in the network.")
+
+    text("Putting it togther:")
+    text("- Forward pass: 2 (# data points) (# parameters) FLOPs")
+    text("- Backward pass: 4 (# data points) (# parameters) FLOPs")
+    text("- Total: 6 (# data points) (# parameters) FLOPs")
+
+    text("This is for multilayer perceptrons (MLPs)")
+    text("...but it turns out to be a good approximation for Transformers for short context lengths as well.")
+```
 
 **讲义英文节选**
 
@@ -979,7 +2145,74 @@ assert torch.allclose(w.grad, x.T @ g)
 
 ## 38　优化器为什么也要占显存？
 
-**Optimizer state**　·　[▶ 67:05–69:05](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4025s)　·　[课堂代码 L624、657](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=458)
+**Optimizer state**　·　[▶ 67:05–69:05](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4025s)　·　[原讲义 L624、657](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=458)
+
+**课堂代码**
+
+**01 · 构建网络与 AdaGrad 优化器**　L613–628
+
+```python
+def optimizer():
+    text("Recall our deep network.")
+    B = 2  # Batch size
+    D = 4  # Dimensionality of input, activations, and output
+    L = 3  # Number of layers
+    model = DeepNetwork(dim=D, num_layers=L).to(cuda_if_available())  # @stepover
+
+    text("Let's define the AdaGrad optimizer")
+    text("- momentum = SGD + exponential averaging of grad")
+    text("- AdaGrad = SGD + averaging by grad^2")
+    text("- RMSProp = AdaGrad + exponentially averaging of grad^2")
+    text("- Adam = RMSProp + momentum")
+
+    text("AdaGrad "), link(adagrad_2011)
+    optimizer = AdaGrad(model.parameters(), lr=0.01)  # @stepover
+    state = model.state_dict()  # @inspect state
+```
+
+**02 · 计算梯度、更新并读取状态**　L630–642
+
+```python
+    text("Compute gradients")
+    x = torch.randn(B, D, device=cuda_if_available())
+    y = torch.tensor([4., 5.], device=cuda_if_available())
+    pred_y = model(x).mean()  # @stepover
+    loss = F.mse_loss(input=pred_y, target=y)
+    loss.backward()
+
+    # Take a step
+    optimizer.step()
+    optimizer_state = {i: dict(p_state) for i, (p, p_state) in enumerate(optimizer.state.items())}  # @inspect optimizer_state
+
+    # Free up the memory
+    optimizer.zero_grad(set_to_none=True)
+```
+
+**03 · 查看完整的 AdaGrad 实现**　L676–696
+
+```python
+class AdaGrad(torch.optim.Optimizer):
+    def __init__(self, params: Iterable[nn.Parameter], lr: float = 0.01):
+        super(AdaGrad, self).__init__(params, dict(lr=lr))
+
+    def step(self):
+        for group in self.param_groups:
+            lr = group["lr"]
+            for p in group["params"]:
+                # Optimizer state
+                state = self.state[p]
+                grad = p.grad.data
+
+                # Get squared gradients g2 = sum_{i<t} g_i^2
+                g2 = state.get("g2", torch.zeros_like(grad))
+
+                # Update optimizer state
+                g2 += torch.square(grad)
+                state["g2"] = g2
+
+                # Update parameters
+                p.data -= lr * grad / torch.sqrt(g2 + 1e-5)
+```
 
 **讲义英文节选**
 
@@ -1000,7 +2233,69 @@ Adam 分别跟踪梯度和梯度平方的移动平均值。
 
 ## 39　怎样列一张不会重复计费的显存表？
 
-**Memory breakdown**　·　[▶ 69:05–72:04](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4145s)　·　[课堂代码 L658](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=506)
+**Memory breakdown**　·　[▶ 69:05–72:04](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4145s)　·　[原讲义 L658](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=506)
+
+**课堂代码**
+
+**01 · 确认批次大小、层数和模型宽度**　L613–628
+
+```python
+def optimizer():
+    text("Recall our deep network.")
+    B = 2  # Batch size
+    D = 4  # Dimensionality of input, activations, and output
+    L = 3  # Number of layers
+    model = DeepNetwork(dim=D, num_layers=L).to(cuda_if_available())  # @stepover
+
+    text("Let's define the AdaGrad optimizer")
+    text("- momentum = SGD + exponential averaging of grad")
+    text("- AdaGrad = SGD + averaging by grad^2")
+    text("- RMSProp = AdaGrad + exponentially averaging of grad^2")
+    text("- Adam = RMSProp + momentum")
+
+    text("AdaGrad "), link(adagrad_2011)
+    optimizer = AdaGrad(model.parameters(), lr=0.01)  # @stepover
+    state = model.state_dict()  # @inspect state
+```
+
+**02 · 逐项计算模型状态和激活的大小**　L644–661
+
+```python
+    text("## Memory")
+
+    # Parameters
+    parameter_memory = 2 * (D * D * L)  # (2 bytes for bf16) @inspect parameter_memory
+
+    # Activations
+    activation_memory = 2 * B * D * L  # (2 bytes for bf16) @inspect activation_memory
+
+    # Gradients
+    gradient_memory = 2 * parameter_memory  # (2 bytes for bf16) @inspect gradient_memory
+
+    # Optimizer states
+    optimizer_state_memory = 4 * parameter_memory  # (4 bytes for fp32) @inspect optimizer_state_memory
+    text("Customary to use fp32 for stability (accumulating averages over powers over many steps)")
+    text("4 bytes/parameter for storing second moments, Adam requires 8 bytes/parameter for storing first and second moments")
+
+    # Putting it all together
+    total_memory = parameter_memory + activation_memory + gradient_memory + optimizer_state_memory  # @inspect total_memory
+```
+
+**03 · 统计单步计算量并延伸到 Transformer**　L663–673
+
+```python
+    text("## Compute (for one step)")
+    num_parameters = D * D * L
+    flops = 6 * B * num_parameters  # @inspect flops
+
+    text("## Transformers")
+
+    text("The accounting for a Transformer is more complicated, but the same idea.")
+    text("Assignment 1 will ask you to do that.")
+
+    text("Blog post describing memory usage for Transformer training "), article_link("https://erees.dev/transformer-memory/")
+    text("Blog post descibing FLOPs for a Transformer: "), article_link("https://www.adamcasson.com/posts/transformer-flops")
+```
 
 **讲义英文节选**
 
@@ -1012,6 +2307,7 @@ Adam 分别跟踪梯度和梯度平方的移动平均值。
 
 **算一遍**　简化网络若每层存一份 BF16 激活，再加约 2BDL 字节。取 B=4、D=8、L=3，N=192，Adam 状态连同权重和梯度占 2,304 字节，激活另占约 192 字节。
 
+**跟练示例**
 
 ```python
 B, D, L = 4, 8, 3
@@ -1028,7 +2324,51 @@ print((2+2+4+4)*N + 2*B*D*L)  # 2496 字节
 
 ## 40　串起来看一次完整的参数更新
 
-**Training loop**　·　[▶ 72:04–72:30](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4324s)　·　[课堂代码 L723、727、730、731](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=548)
+**Training loop**　·　[▶ 72:04–72:30](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4324s)　·　[原讲义 L723、727、730、731](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=548)
+
+**课堂代码**
+
+**01 · 构造样本生成器、模型与优化器**　L699–714
+
+```python
+def train_loop():
+    # True linear function with weights (0, 1, 2, ..., D-1)
+    D = 16  # Dimensionality
+    true_w = torch.arange(D, dtype=torch.float32, device=cuda_if_available())
+
+    # Data loader that generates (x, y) pairs
+    B = 4  # Batch size
+    def get_batch() -> tuple[torch.Tensor, torch.Tensor]:
+        x = torch.randn(B, D).to(cuda_if_available())
+        true_y = x @ true_w
+        return (x, true_y)
+
+    # Define the model and optimizer
+    L = 2  # Number of layers
+    model = DeepNetwork(dim=D, num_layers=L).to(cuda_if_available())
+    optimizer = AdaGrad(model.parameters(), lr=0.01)
+```
+
+**02 · 完整执行取数、前向、反向和更新**　L716–731
+
+```python
+    # Train!
+    num_train_steps = 10
+    for t in range(num_train_steps):
+        # Get data
+        x, y = get_batch()
+
+        # Forward (compute loss)
+        pred_y = model(x).mean()
+        loss = F.mse_loss(pred_y, y)
+
+        # Backward (compute gradients)
+        loss.backward()
+
+        # Update parameters
+        optimizer.step()
+        optimizer.zero_grad(set_to_none=True)
+```
 
 **讲义英文节选**
 
@@ -1040,6 +2380,7 @@ print((2+2+4+4)*N + 2*B*D*L)  # 2496 字节
 
 **例子与应用**　先用单个样本反复训练，观察损失是否整体下降。若始终不变，检查参数是否交给了优化器，梯度是否为空，以及是否真的执行了 step。
 
+**跟练示例**
 
 ```python
 model = torch.nn.Linear(3, 1)
@@ -1051,7 +2392,7 @@ loss.backward()
 opt.step()
 ```
 
-**留意**　只调用 backward 不会替你改权重。相反，如果在 backward 和 step 之间先清空梯度，优化器可能没有任何可以使用的更新信号。
+**留意**　课堂中 model(x).mean() 会对整个批次取平均，和向量标签相减时会发生广播。跟练示例让预测与标签形状一致。
 
 **用英语复述**　The optimizer applies the update after gradients have been computed.  
 梯度算完后，优化器才执行参数更新。
@@ -1060,7 +2401,32 @@ opt.step()
 
 ## 41　显存一次只放得下 256 条，怎么训练 1,024 条？
 
-**Gradient accumulation**　·　[▶ 72:30–73:35](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4350s)　·　[课堂代码 L742、743、744](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=952)
+**Gradient accumulation**　·　[▶ 72:30–73:35](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4350s)　·　[原讲义 L742、743、744](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=952)
+
+**课堂代码**
+
+**01 · 估算整批的激活大小**　L734–740
+
+```python
+def gradient_accumulation():
+    text("Large batch sizes: improve training stability")
+    text("However, activation memory scales with batch size, so might run out.")
+    B = 1024
+    L = 16
+    D = 1024
+    activation_memory = B * L * D  # @inspect activation_memory
+```
+
+**02 · 改成微批次并比较占用**　L741–746
+
+```python
+    text("Gradient accumulation:")
+    text("- Compute gradient on micro batches")
+    text("- Accumulate the gradients (don't zero it out)")
+    text("- Every batch_size / micro_batch_size steps, update the parameters and zero out the gradients")
+    micro_batch_size = 256
+    activation_memory = micro_batch_size * L * D  # @inspect activation_memory
+```
 
 **讲义英文节选**
 
@@ -1072,6 +2438,7 @@ opt.step()
 
 **例子与应用**　若四组平均梯度分别为 2、4、6、8，大批次平均梯度是 5。直接相加得到 20，除以 4 才能恢复正确尺度。
 
+**跟练示例**
 
 ```python
 # 沿用第 40 页的 model 和 opt
@@ -1092,7 +2459,79 @@ opt.step()
 
 ## 42　激活检查点到底省了什么？
 
-**Activation checkpointing**　·　[▶ 73:35–75:06](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4415s)　·　[课堂代码 L769、770、771](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=974)
+**Activation checkpointing**　·　[▶ 73:35–75:06](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4415s)　·　[原讲义 L769、770、771](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=974)
+
+**课堂代码**
+
+**01 · 记录普通网络的峰值显存**　L749–763
+
+```python
+def activation_checkpointing():
+    text("For training, we need to store the activations of all layers")
+    text("For inference, we don't compute gradients, so we only need to store the current layer's activations.")
+
+    image("images/deep-network.png", width=500)
+    text("The memory usage is")
+    B = 64     # Batch size
+    L = 16     # Number of layers
+    D = 1024   # Dimensionality
+
+    x = torch.randn(B, D, device=cuda_if_available())
+    activation_memory = B * D * 2 * L  # @inspect activation_memory
+
+    model = DeepNetwork(dim=D, num_layers=L).to(cuda_if_available())  # @stepover
+    memory = get_max_memory_usage(lambda: model(x).backward())  # @inspect memory @stepover
+```
+
+**02 · 换成激活检查点并再次测量**　L765–778
+
+```python
+    text("Can we reduce this?")
+
+    text("Activation checkpointing = gradient checkpointing = rematerialization")
+    text("Key idea:")
+    text("- Forward pass: keep only activations at subset of layers")
+    text("- Backward pass: recompute the missing activations from the last checkpoint")
+    text("Philosophy: tradeoff memory for compute")
+
+    # Store all activations:    x g1 h1 g2 h2 g3 h3 g4 h4
+    # Activation checkpointing: x    h1    h2    h3    h4
+
+    # Define the model with checkpointing
+    model = DeepNetworkCheckpointed(dim=D, num_layers=L).to(cuda_if_available())  # @stepover
+    checkpointed_memory = get_max_memory_usage(lambda: model(x).backward())  # @inspect checkpointed_memory @stepover
+```
+
+**03 · 在每层前向中使用检查点**　L792–803
+
+```python
+class DeepNetworkCheckpointed(nn.Module):
+    """Same as DeepNetwork, but with activation checkpointing."""
+    def __init__(self, dim: int, num_layers: int):
+        super().__init__()
+        self.layers = nn.ModuleList([Block(dim) for i in range(num_layers)])
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        # Apply all the layers sequentially
+        for layer in self.layers:
+            # KEY: line: we only store activations 
+            x = torch.utils.checkpoint.checkpoint(layer, x)  # @stepover
+        return x
+```
+
+**04 · 查看峰值测量函数**　L805–813
+
+```python
+def get_max_memory_usage(func):
+    """Measure how much memmory calling `func` uses."""
+    if not torch.cuda.is_available():
+        return 0  # Can't measure it without GPUs!
+
+    torch.cuda.empty_cache()
+    torch.cuda.reset_peak_memory_stats()
+    func()
+    return torch.cuda.max_memory_allocated()
+```
 
 **讲义英文节选**
 
@@ -1104,6 +2543,7 @@ opt.step()
 
 **例子与应用**　如果显存主要花在大批量激活上，先试梯度累积。若单个微批次也被网络深度压垮，再考虑重算。两种方法可以组合使用。
 
+**跟练示例**
 
 ```python
 from torch.utils.checkpoint import checkpoint
@@ -1114,7 +2554,7 @@ y = checkpoint(block, x, use_reentrant=False)
 y.sum().backward()
 ```
 
-**留意**　这里的 checkpoint 是训练过程中暂存的中间激活。用来断电恢复的模型存档则会写入权重、优化器状态等，二者用途不同。
+**留意**　第 777 行已把 model 换成检查点模型。若输出不是标量，运行第 763、778 行时应改为 model(x).sum().backward()。
 
 **用英语复述**　Recompute selected intermediate results when they are needed.  
 需要用到某些中间结果时，再重新计算它们。
@@ -1123,7 +2563,28 @@ y.sum().backward()
 
 ## 43　检查点隔几层存一次？
 
-**Checkpoint spacing**　·　[▶ 75:06–76:16](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4506s)　·　[课堂代码 L786、787](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=980)
+**Checkpoint spacing**　·　[▶ 75:06–76:16](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4506s)　·　[原讲义 L786、787](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=980)
+
+**课堂代码**
+
+**01 · 比较三种激活保留方式**　L780–784
+
+```python
+    text("Can we reduce this even more, especially for deep networks (large L)?")
+
+    # Store all layers:   | h1 h2 h3 h4 h5 h6 h7 h8 h9 |
+    # Store no layers:    |                            |
+    # Store some layers:  |    h3       h6          h9 |
+```
+
+**02 · 权衡存储间隔和重算成本**　L786–789
+
+```python
+    text("How frequently to checkpoint?")
+    text("- If store each layer's activations, then activation memory is O(L) and no recomputation.")
+    text("- If store no activations, then activation memory is O(1) and compute is O(L^2) (recompute from the start for each layer).")
+    text("- If store every sqrt(L) layers, then activation memory is O(sqrt(L)) and O(sqrt(L)) recomputation, balanced.")
+```
 
 **讲义英文节选**
 
@@ -1135,6 +2596,7 @@ y.sum().backward()
 
 **算一遍**　L=100 时，每 10 层存一次，约需 10 份边界和 10 份段内激活。若每 2 层存一次，则约需 50+2 份。实际分段还要考虑层大小和耗时。
 
+**跟练示例**
 
 ```python
 from math import ceil
@@ -1151,7 +2613,47 @@ for k in (2, 5, 10, 20, 50):
 
 ## 44　遇到新模型，先问哪四个问题？
 
-**Review**　·　[▶ 76:16–77:25](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4576s)　·　[课堂代码 L63、66、68](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=986)
+**Review**　·　[▶ 76:16–77:25](https://www.youtube.com/watch?v=kuYAsz7zspQ&t=4576s)　·　[原讲义 L63、66、68](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording&step=986)
+
+**课堂代码**
+
+**01 · 沿主函数回顾所有训练环节**　L40–60
+
+```python
+    # Memory accounting
+    tensors_basics()
+    tensors_memory()
+    tensors_on_gpus()
+
+    # Compute accounting
+    tensor_einops()
+    tensor_operations_flops()
+
+    arithmetic_intensity()
+
+    # Full example
+    deep_linear_network()
+    gradients_basics()
+    gradients_flops()
+    optimizer()
+    train_loop()
+    
+    # More memory optimizations
+    gradient_accumulation()
+    activation_checkpointing()
+```
+
+**02 · 回顾计算量、瓶颈与显存优化**　L62–68
+
+```python
+    text("Summary:")
+    text("- Everything is operations on tensors (parameters, gradients, activations, optimizer states, data)")
+    text("- einops: better way to think about tensor operations")
+    text("- 6 (# data points) (# parameters) FLOPs per training step")
+    text("- Arithmetic intensity / roofline analysis: compute-bound or memory-bound?")
+    text("- Matrix multiplications are compute-bound, elementwise operations are memory-bound")
+    text("- Gradient accumulation, activation checkpointing: reduce memory to use bigger batch sizes")
+```
 
 **讲义英文节选**
 
