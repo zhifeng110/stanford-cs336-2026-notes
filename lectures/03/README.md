@@ -2,6 +2,10 @@
 
 [课程目录](../../README.md) · [观看](https://www.youtube.com/watch?v=lVynu4bo1rY) · [讲义](https://github.com/stanford-cs336/lectures/blob/main/lecture_03.pdf) · [上一讲](../02/README.md) · [下一讲](../04/README.md)
 
+[在线阅读 · 25 页](https://zhifeng110.github.io/#/cs336/03/1) · [双语详解](bilingual.md) · [逐字稿](transcript.md) · [PDF](bilingual.pdf) · [英文字幕](english.srt) · [离线跟读](study.html)
+
+原课以幻灯片授课，英文保留全部字幕，中文逐段意译。每页有课件图和补充讲解，Python 跟练由编者编写。下载 study.html 后可离线阅读或载入本地同版录像。
+
 现代 decoder-only Transformer 通常交替堆叠因果注意力和前馈层，每层都有残差连接。训练用因果遮罩让位置 t 只读取位置不晚于 t 的 K/V。注意力先将 QK 转成分数，再除以头维度的平方根，屏蔽未来位置后沿键位置做 softmax，最后按权重汇总 V。残差允许每层只学习对当前表示的增量。Pre-Norm 把归一化放在子层输入处，有利于梯度沿残差路径传递。
 
 RMSNorm 用 `x / sqrt(mean(x²)+ε)` 缩放后再乘可学习参数。LayerNorm 还会减去均值。SwiGLU 先得到两条投影，将一条做 SiLU 门控后逐元素乘上另一条，再投影回模型维度。RoPE 将每对 Q/K 通道按位置旋转，点积由两位置的相对旋转关系决定。GQA 让多个 Q 头共享一组 K/V 头，常用来降低解码缓存。

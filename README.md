@@ -6,11 +6,15 @@
 
 **本次学习**　[第 2 讲 PyTorch 双语详解](lectures/02/bilingual.md) · [中英逐字稿](lectures/02/transcript.md) · [44 页 PDF](lectures/02/bilingual.pdf) · [跟读说明](lectures/02/README.md)
 
+**第 3 讲**　[Transformer 架构 · 25 页](https://zhifeng110.github.io/#/cs336/03/1) · [双语详解](lectures/03/bilingual.md) · [逐字稿](lectures/03/transcript.md) · [PDF](lectures/03/bilingual.pdf)
+
+**第 4 讲**　[长上下文与 MoE · 29 页](https://zhifeng110.github.io/#/cs336/04/1) · [双语详解](lectures/04/bilingual.md) · [逐字稿](lectures/04/transcript.md) · [PDF](lectures/04/bilingual.pdf)
+
 **全课复习**　[第 1–17 讲中文合订本及作业指南](guide/README.md) · [合订本 PDF](guide/CS336-zh.pdf)
 
 ## 按课次学习
 
-点击主题查看中文笔记和自测。第 2 讲另有按视频时间整理的双语版。第 18、19 讲为嘉宾课，按官方课表编号。视频栏中的空缺表示本次核对的官方播放列表没有对应条目。
+点击主题查看中文笔记和自测。第 2–4 讲另有按视频时间整理的双语版。第 18、19 讲为嘉宾课，按官方课表编号。视频栏中的空缺表示本次核对的官方播放列表没有对应条目。
 
 | 课次 | 主题 | 录像 | 课件 |
 | --- | --- | --- | --- |
@@ -36,4 +40,4 @@
 
 ## 资料说明
 
-中文讲解为学习整理。第 2 讲的[中英逐字稿](lectures/02/transcript.md)按 1,425 条课堂字幕整理，未逐字听校。插图和代码定位来自[斯坦福录课版交互讲义](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording)，各项资料权利归原作者。仓库只链接课程视频，未收录视频文件。
+中文讲解为学习整理。第 3、4 讲使用官方幻灯片和社区字幕，附中文意译、校注与编者示例。详见各讲资料来源。第 2 讲的[中英逐字稿](lectures/02/transcript.md)按 1,425 条课堂字幕整理，未逐字听校。插图和代码定位来自[斯坦福录课版交互讲义](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording)，各项资料权利归原作者。仓库只链接课程视频，未收录视频文件。

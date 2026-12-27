@@ -2,6 +2,10 @@
 
 [课程目录](../../README.md) · [观看](https://www.youtube.com/watch?v=cKSwj_qZ8Jg) · [讲义](https://github.com/stanford-cs336/lectures/blob/main/lecture_04.pdf) · [上一讲](../03/README.md) · [下一讲](../05/README.md)
 
+[在线阅读 · 29 页](https://zhifeng110.github.io/#/cs336/04/1) · [双语详解](bilingual.md) · [逐字稿](transcript.md) · [PDF](bilingual.pdf) · [英文字幕](english.srt) · [离线跟读](study.html)
+
+原课以幻灯片授课，英文保留全部字幕，中文逐段意译。每页有课件图和补充讲解，Python 跟练由编者编写。下载 study.html 后可离线阅读或载入本地同版录像。
+
 全注意力需要每个位置与所有可见历史交互，长度为 T 时，注意力打分通常有平方级成本。滑窗把部分层的可见范围缩到最近 W 个位置，使对应层接近 `T×W` 次配对。全局层可以补充远距离访问。线性注意力用可重排或可递推的聚合形式降低增长速度。例如对不含 softmax 的点积注意力，`(QKᵀ)V = Q(KᵀV)`。因果情形可用随时间更新的累积状态。但 softmax 依赖每个 query 的归一化，不能直接套这个等式。
 
 MoE 主要改的是 FFN。路由器给每个 token 选 top-k 个专家，执行相应专家后按权重聚合。它可以让总参数增长，而每 token 只激活部分专家。并行系统需要先把 token 发给拥有相应专家的设备，算完再收回。负载不均会使某些专家拥堵，常用负载均衡约束、路由偏置或容量策略。激活参数的统计应把共享层也计进去。
