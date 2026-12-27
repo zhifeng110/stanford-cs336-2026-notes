@@ -2,9 +2,9 @@
 
 [课程目录](../../README.md) · [观看](https://www.youtube.com/watch?v=kuYAsz7zspQ) · [讲义](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording) · [上一讲](../01/README.md) · [下一讲](../03/README.md)
 
-[双语分段详解](bilingual.md) · [分页 PDF](bilingual.pdf) · [英文字幕](english.srt) · [离线跟读页](study.html)
+[中英逐字稿](transcript.md) · [课堂代码与双语详解](bilingual.md) · [分页 PDF](bilingual.pdf) · [英文字幕](english.srt) · [离线跟读页](study.html)
 
-下载 study.html 后用浏览器打开，可按时间点阅读字幕或载入本地同版录像。字幕由 [xuhu0115](https://github.com/xuhu0115/CS336_2026_Spring_learning_notes/tree/HEAD/caption) 整理，可能含识别误差。
+逐字稿收录全部 1,425 条英文字幕，按授课顺序分成 183 段，每段附时间和中文翻译。下载 study.html 后用浏览器打开，可按时间点阅读字幕或载入本地同版录像。字幕由 [xuhu0115](https://github.com/xuhu0115/CS336_2026_Spring_learning_notes/tree/HEAD/caption) 整理，可能含识别误差。
 
 先用形状追踪张量。批量序列用 `[B,T,D]` 表示，线性层权重若存成 `[O,D]`，输出就是 `[B,T,O]`。在 einops 中可把缩并维写在式子里，例如 `einsum(x, w, "b t d, o d -> b t o")`。每个输出元素有约 D 次乘法与 D 次加法，所以前向约需 `2×B×T×D×O` FLOPs。若输入和权重都需要梯度，线性层完整训练约是前向的三倍。以参数矩阵乘法为主的稠密模型粗估为 `6×N×D_tokens`，长序列注意力和激活重算会让估计偏离实测。
 

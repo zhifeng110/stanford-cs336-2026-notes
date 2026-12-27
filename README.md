@@ -1,10 +1,10 @@
 # Stanford CS336 · 从零开始训练语言模型
 
-**[进入学习首页 →](https://zhifeng110.github.io/)**　·　[选读第 1 讲](https://zhifeng110.github.io/#/cs336/01)　·　[PyTorch 双语阅读](https://zhifeng110.github.io/#/cs336/02/1)　·　[首页仓库](https://github.com/zhifeng110/zhifeng110.github.io)
+**[进入学习首页 →](https://zhifeng110.github.io/)**　·　[选读第 1 讲](https://zhifeng110.github.io/#/cs336/01)　·　[PyTorch 课堂逐字稿](https://zhifeng110.github.io/#/cs336/02/1)　·　[首页仓库](https://github.com/zhifeng110/zhifeng110.github.io)
 
 2026 春季个人学习笔记　｜　[官方课表](https://cs336.stanford.edu/) · [官方视频列表](https://www.youtube.com/playlist?list=PLoROMvodv4rMqXOcazWaTUHhq-yembLCV) · [课程代码](https://github.com/stanford-cs336/lectures)
 
-**本次学习**　[第 2 讲 PyTorch 双语详解](lectures/02/bilingual.md) · [44 页 PDF](lectures/02/bilingual.pdf) · [跟读说明](lectures/02/README.md)
+**本次学习**　[第 2 讲 PyTorch 双语详解](lectures/02/bilingual.md) · [中英逐字稿](lectures/02/transcript.md) · [44 页 PDF](lectures/02/bilingual.pdf) · [跟读说明](lectures/02/README.md)
 
 **全课复习**　[第 1–17 讲中文合订本及作业指南](guide/README.md) · [合订本 PDF](guide/CS336-zh.pdf)
 
@@ -36,4 +36,4 @@
 
 ## 资料说明
 
-中文讲解为学习整理。第 2 讲的英文节选、插图和代码定位来自[斯坦福录课版交互讲义](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording)，各项资料权利归原作者。仓库只链接课程视频，未收录视频文件。
+中文讲解为学习整理。第 2 讲的[中英逐字稿](lectures/02/transcript.md)按 1,425 条课堂字幕整理，未逐字听校。插图和代码定位来自[斯坦福录课版交互讲义](https://cs336.stanford.edu/lectures/?trace=lecture_02_recording)，各项资料权利归原作者。仓库只链接课程视频，未收录视频文件。
